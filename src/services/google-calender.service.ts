@@ -3,11 +3,11 @@ import {
   GOOGLE_CLIENT_SECRET,
   GOOGLE_CALENDAR_ID,
   GOOGLE_REDIRECT_URI,
-  GOOGLE_REFRESH_TOKEN,
   GOOGLE_SENDER_EMAIL,
 } from "../config/env.js";
 import { google } from "googleapis";
 import { findBookingById } from "../repositories/booking.repository.js";
+import { getProjectGoogleRefreshToken } from "../repositories/google-token.repository.js";
 import { notFound } from "../utils/api-error.js";
 
 const SCOPES = [
@@ -16,13 +16,11 @@ const SCOPES = [
   "https://www.googleapis.com/auth/userinfo.email",
 ];
 
-export function isProjectCalendarConfigured(): boolean {
-  return Boolean(
-    GOOGLE_CLIENT_ID &&
-      GOOGLE_CLIENT_SECRET &&
-      GOOGLE_REDIRECT_URI &&
-      GOOGLE_REFRESH_TOKEN,
-  );
+export async function isProjectCalendarConfigured(): Promise<boolean> {
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_REDIRECT_URI) {
+    return false;
+  }
+  return Boolean(await getProjectGoogleRefreshToken());
 }
 
 export function getGoogleOauthClient(): InstanceType<
@@ -73,15 +71,21 @@ export async function exchangeSetupCode(code: string) {
   };
 }
 
-export function getGoogleCalendarClient(): InstanceType<
+export async function getGoogleCalendarClient(): Promise<InstanceType<
   typeof google.auth.OAuth2
-> {
-  if (!isProjectCalendarConfigured()) {
+>> {
+  const refreshToken = await getProjectGoogleRefreshToken();
+  if (
+    !GOOGLE_CLIENT_ID ||
+    !GOOGLE_CLIENT_SECRET ||
+    !GOOGLE_REDIRECT_URI ||
+    !refreshToken
+  ) {
     throw new Error("Google project calendar is not configured");
   }
 
   const client = getGoogleOauthClient();
-  client.setCredentials({ refresh_token: GOOGLE_REFRESH_TOKEN });
+  client.setCredentials({ refresh_token: refreshToken });
   return client;
 }
 
@@ -93,7 +97,7 @@ export async function createGoogleCalendarEvent(bookingId: number) {
 
   const calendar = google.calendar({
     version: "v3",
-    auth: getGoogleCalendarClient(),
+    auth: await getGoogleCalendarClient(),
   });
   const event = await calendar.events.insert({
     calendarId: GOOGLE_CALENDAR_ID,

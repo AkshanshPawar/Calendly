@@ -22,6 +22,6 @@ export const validateQuery = (schema: z.ZodType) =>
         if (!result.success) {
             throw badRequest("Validation failed", result.error.issues);
         }
-        req.query = result.data as ExpressRequest["query"];
+        req.validatedQuery = result.data;
         next();
     };

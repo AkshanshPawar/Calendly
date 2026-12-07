@@ -7,8 +7,11 @@ import { publicEventRouter } from "./routers/public-event.router.js";
 import { availabilityRouter } from "./routers/availability.router.js";
 import { bookingRouter } from "./routers/booking.router.js";
 import { googleIntegrationRouter } from "./routers/google.router.js";
+import { authRouter } from "./routers/auth.router.js";
+import cookieParser from "cookie-parser";
 const app: Express = express();
 
+app.use(cookieParser());
 app.use(express.json());
 app.use(express.text());
 app.use(express.urlencoded());
@@ -24,6 +27,7 @@ app.use('/api/availability', availabilityRouter);
 app.use('/api/bookings', bookingRouter);
 app.use('/api/event-types', eventTypeRouter);
 app.use('/api/public', publicEventRouter);
+app.use('/api/auth',authRouter);
 app.use('/api/integrations/google', googleIntegrationRouter);
 
 //error handlers

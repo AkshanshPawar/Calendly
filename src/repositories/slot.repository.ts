@@ -64,3 +64,34 @@ export async function markSlotBooked(id: string, db?: DbClient) {
   const client = getDbClient(db);
   return client.slot.update({ where: { id }, data: { status: "BOOKED" } });
 }
+
+export async function markSlotAvailable(id: string, db?: DbClient) {
+  const client = getDbClient(db);
+  return client.slot.update({ where: { id }, data: { status: "AVAILABLE" } });
+}
+
+export async function findAvailableSlotsForEventType(
+  hostId: number,
+  eventTypeId: number,
+  fromDate: Date,
+  toDate: Date,
+) {
+  return prisma.slot.findMany({
+    where: {
+      hostId,
+      eventTypeId,
+      status: "AVAILABLE",
+      startAt: {
+        gte: fromDate,
+        lte: toDate,
+      },
+    },
+    orderBy: { startAt: "asc" },
+    select: {
+      id: true,
+      startAt: true,
+      endAt: true,
+      status: true,
+    },
+  });
+}

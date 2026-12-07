@@ -1,4 +1,12 @@
 services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
   temporal:
     image: temporalio/auto-setup:1.25.2 
     extra_hosts:
@@ -21,7 +29,7 @@ services:
       - temporal 
     environment:
       TEMPORAL_ADDRESS: temporal:7233
-      TEMPORAL_CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+      TEMPORAL_CORS_ORIGINS: http://localhost:3000
     ports:
       - "8080:8080"
   mailhog:
@@ -29,3 +37,6 @@ services:
     ports:
       - "1025:1025" # SMTP server
       - "8025:8025" # Web interface
+
+volumes:
+  redis-data:

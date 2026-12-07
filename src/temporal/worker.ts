@@ -6,7 +6,9 @@ import {
 } from "../config/env.js";
 import * as activities from "./activities/index.js";
 import { fileURLToPath } from "node:url";
+import { connectRedis } from "../config/redis.js";
 async function run() {
+  await connectRedis();
   const connection = await NativeConnection.connect({
     address: TEMPORAL_ADDRESS,
   });

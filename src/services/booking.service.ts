@@ -1,14 +1,20 @@
 import { prisma } from "../config/database.js";
 import { DateTime } from "luxon";
 import type { CreateBookingDto, ListHostBookingsQuery } from "../dtos/booking.dto.js";
-import { createBooking, findHostBookings } from "../repositories/booking.repository.js";
+import {
+  cancelBookingById,
+  createBooking,
+  findBookingById,
+  findHostBookings,
+} from "../repositories/booking.repository.js";
 import {
   findSlotById,
   lockSlotForUpdate,
+  markSlotAvailable,
   markSlotBooked,
   markSlotBookedIfAvailable,
 } from "../repositories/slot.repository.js";
-import { badRequest, notFound } from "../utils/api-error.js";
+import { badRequest, forbidden, notFound } from "../utils/api-error.js";
 import type { Slot } from "../../generated/prisma/client.js";
 import {
   startCreateGoogleCalendarEventWorkflow,
@@ -105,8 +111,17 @@ function formatBookingListItem(booking: {
   inviteeEmail: string;
   inviteeName: string;
   inviteeNotes: string | null;
+  meetLink: string | null;
+  cancelledAt: Date | null;
   slot: { startAt: Date; endAt: Date };
-  eventType: { id: number; title: string; slug: string };
+  eventType: {
+    id: number;
+    title: string;
+    slug: string;
+    durationMinutes: number;
+    locationType: string;
+    locationValue: string | null;
+  };
 }) {
   return {
     id: booking.id,
@@ -114,6 +129,8 @@ function formatBookingListItem(booking: {
     inviteeEmail: booking.inviteeEmail,
     inviteeName: booking.inviteeName,
     inviteeNotes: booking.inviteeNotes,
+    meetLink: booking.meetLink,
+    cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
     startAt: booking.slot.startAt.toISOString(),
     endAt: booking.slot.endAt.toISOString(),
     eventType: booking.eventType,
@@ -133,4 +150,31 @@ export async function listHostBookings(hostId: number, query: ListHostBookingsQu
     to,
   });
   return { bookings: bookings.map(formatBookingListItem) };
+}
+
+export async function cancelHostBooking(hostId: number, bookingId: number) {
+  const existing = await findBookingById(bookingId);
+  if (!existing) {
+    throw notFound("Booking not found");
+  }
+  if (existing.hostId !== hostId) {
+    throw forbidden("You are not authorized to cancel this booking");
+  }
+  if (existing.status === "CANCELLED") {
+    throw badRequest("Booking is already cancelled");
+  }
+
+  const cancelled = await prisma.$transaction(async (tx) => {
+    const updatedBooking = await cancelBookingById(bookingId, tx);
+    if (existing.slot.startAt > new Date()) {
+      await markSlotAvailable(existing.slotId, tx);
+    }
+    return updatedBooking;
+  });
+
+  if (existing.slot.startAt > new Date()) {
+    await triggerSlotRegen(hostId, existing.slot.startAt);
+  }
+
+  return formatBookingListItem(cancelled);
 }

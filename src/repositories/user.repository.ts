@@ -1,5 +1,5 @@
 import { prisma } from "../config/database.js";
-import { createUserDto, updateUserDto } from "../dtos/user.dto.js";
+import { updateUserDto } from "../dtos/user.dto.js";
 
 export async function getAll() {
   const users = await prisma.user.findMany();
@@ -23,12 +23,12 @@ export async function findByEmail(email: string) {
   return user;
 }
 
-export async function create(data: createUserDto & { slug: string }) {
-  const user = await prisma.user.create({
-    data,
+export async function findBySlug(slug: string) {
+  return prisma.user.findUnique({
+    where: { slug },
   });
-  return user;
 }
+
 
 export async function update(id: number, data: updateUserDto) {
   const user = await prisma.user.update({

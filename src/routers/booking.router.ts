@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { create, list } from "../controllers/booking.controller.js";
+import { cancel, create, list } from "../controllers/booking.controller.js";
 import {
   createBookingSchema,
   listHostBookingsQuerySchema,
@@ -11,3 +11,4 @@ export const bookingRouter: Router = Router();
 bookingRouter.use(requireUserId);
 bookingRouter.get("/", validateQuery(listHostBookingsQuerySchema), list);
 bookingRouter.post("/", validate(createBookingSchema), create);
+bookingRouter.patch("/:id/cancel", cancel);

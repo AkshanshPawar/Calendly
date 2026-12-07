@@ -1,7 +1,5 @@
-import slug from "slug";
-import { createUserDto, updateUserDto } from "../dtos/user.dto.js";
+import {  updateUserDto } from "../dtos/user.dto.js";
 import {
-  create,
   findByEmail,
   getAll,
   getUserById,
@@ -23,15 +21,15 @@ export async function findUserById(id: number) {
   return user;
 }
 
-export async function createUser(data: createUserDto) {
-  const existingUser = await findByEmail(data.email);
-  if (existingUser) {
-    throw conflict("User already exist");
-  }
-  const slugPassed = data.slug ? data.slug : slug(data.name, { lower: true }); // todo: make the slug unique
+// export async function createUser(data: createUserDto) {
+//   const existingUser = await findByEmail(data.email);
+//   if (existingUser) {
+//     throw conflict("User already exist");
+//   }
+//   const slugPassed = data.slug ? data.slug : slug(data.name, { lower: true }); // todo: make the slug unique
 
-  return create({ ...data, slug: slugPassed });
-}
+//   return create({ ...data, slug: slugPassed });
+// }
 
 export async function updateUser(id: number, data: updateUserDto) {
   const user = await findUserById(id);

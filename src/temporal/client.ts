@@ -1,6 +1,6 @@
 import { TEMPORAL_ENABLED, TEMPORAL_TASK_QUEUE } from "../config/env.js";
 import { getTemporalClient } from "../config/temporal.js";
-import { RegenerateHostSlotsInput } from "../services/slot.service.js";
+import { regenerateHostSlots, RegenerateHostSlotsInput } from "../services/slot.service.js";
 
 async function startWorkflow(
     workflowName: string,
@@ -33,11 +33,16 @@ async function startWorkflow(
 }
 
 export async function startRegenerateHostSlotsWorkflow(input: RegenerateHostSlotsInput) { // async
-    return startWorkflow(
+    const workflowId = await startWorkflow(
         'regenerateHostSlotsWorkflow',
         `regenerate-host-slots-${input.hostId}-${Date.now()}`,
         [input]
-    )
+    );
+    if (!workflowId) {
+        console.warn(`[temporal] Falling back to inline slot regeneration for host ${input.hostId}`);
+        await regenerateHostSlots(input);
+    }
+    return workflowId;
 }
 
 export async function startSendBookingConfirmationEmailWorkflow(bookingId: number) {

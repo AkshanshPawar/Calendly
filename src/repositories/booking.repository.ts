@@ -48,9 +48,42 @@ export async function findHostBookings(
     },
     include: {
       slot: true,
-      eventType: { select: { id: true, title: true, slug: true } },
+      eventType: {
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          durationMinutes: true,
+          locationType: true,
+          locationValue: true,
+        },
+      },
     },
     orderBy: { slot: { startAt: "asc" } },
+  });
+}
+
+export async function cancelBookingById(bookingId: number, db?: DbClient) {
+  const client = getDbClient(db);
+  return client.booking.update({
+    where: { id: bookingId },
+    data: {
+      status: "CANCELLED",
+      cancelledAt: new Date(),
+    },
+    include: {
+      slot: true,
+      eventType: {
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          durationMinutes: true,
+          locationType: true,
+          locationValue: true,
+        },
+      },
+    },
   });
 }
 

@@ -1,11 +1,8 @@
 import "dotenv/config";
 
-function sanitizeEnvValue(value: string): string {
-  return value.replace(/^["']+|["',]+$/g, "").trim();
-}
-
 export const PORT = 3001;
 export const DATABASE_URL = process.env.DATABASE_URL || "";
+export const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379";
 export const SLOT_GENERATION_DAYS =
   Number(process.env.SLOT_GENERATION_DAYS) || 30;
 export const TEMPORAL_ENABLED = "true";
@@ -27,7 +24,9 @@ export const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
 export const GOOGLE_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || "";
 export const GOOGLE_SENDER_EMAIL =
   process.env.GOOGLE_SENDER_EMAIL || "info@example.com";
-export const GOOGLE_REFRESH_TOKEN = sanitizeEnvValue(
-  process.env.GOOGLE_REFRESH_TOKEN || "",
-);
 export const GOOGLE_CALENDAR_ID = process.env.GOOGLE_CALENDAR_ID || "primary";
+const jwtSecret = process.env.JWT_SECRET?.trim();
+if (!jwtSecret) {
+  throw new Error("JWT_SECRET environment variable is required");
+}
+export const JWT_SECRET = jwtSecret;
